@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Tree 2.0</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    background: #000;
+    font-family: Arial;
+}
+
+canvas {
+    display: block;
+}
+
+h1 {
+    position: absolute;
+    top: 25px;
+    width: 100%;
+    text-align: center;
+    color: gold;
+    font-size: 30px;
+    letter-spacing: 5px;
+    text-shadow: 0 0 20px orange;
+    pointer-events: none;
+}
+
+.info {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+#restart {
+    position: absolute;
+    top: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #087d42;
+    color: white;
+    border: 1px solid gold;
+    padding: 10px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+
+<h1>MERRY CHRISTMAS</h1>
+<button id="restart">REPLAY ANIMATION</button>
+<div class="info">Drag to rotate | Scroll to zoom</div>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from
+'three/addons/controls/OrbitControls.js';
+
+// SCENE
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+// CAMERA
+const camera = new THREE.PerspectiveCamera(
+60, innerWidth / innerHeight, 0.1, 100
+);
+camera.position.set(0, 2, 11);
+
+// RENDERER
+const renderer = new THREE.WebGLRenderer({
+antialias: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+// CONTROLS
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1;
+controls.minDistance = 5;
+controls.maxDistance = 18;
+
+// LIGHTS
+scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+
+const light = new THREE.PointLight(0xffffff, 90);
+light.position.set(4, 7, 5);
+scene.add(light);
+
+// TREE PARTICLES
+const COUNT = 14000;
+
+const positions = new Float32Array(COUNT * 3);
+const targets = new Float32Array(COUNT * 3);
+const colors = new Float32Array(COUNT * 3);
+
+const color = new THREE.Color();
+
+for (let i = 0; i < COUNT; i++) {
+
+    const t = Math.random();
+    const y = t * 5 - 2.5;
+
+    const radius = (1 - t) * 2.5;
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * radius;
+
+    const x = Math.cos(angle) * r;
+    const z = Math.sin(angle) * r;
+
+    targets[i * 3] = x;
+    targets[i * 3 + 1] = y;
+    targets[i * 3 + 2] = z;
+
+    // Start from random positions
+    positions[i * 3] = (Math.random() - 0.5) * 15;
+    positions[i * 3 + 1] = -6 - Math.random() * 8;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 15;
+
+    color.setHSL(
+        0.32 + Math.random() * 0.05,
+        0.95,
+        0.25 + Math.random() * 0.4
+    );
+
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+}
+
+const geometry = new THREE.BufferGeometry();
+
+geometry.setAttribute(
+'position',
+new THREE.BufferAttribute(positions, 3)
+);
+
+geometry.setAttribute(
+'color',
+new THREE.BufferAttribute(colors, 3)
+);
+
+const material = new THREE.PointsMaterial({
+size: 0.045,
+vertexColors: true,
+transparent: true,
+opacity: 0.95,
+sizeAttenuation: true,
+blending: THREE.AdditiveBlending
+});
+
+const tree = new THREE.Points(geometry, material);
+scene.add(tree);
+
+// CHRISTMAS ORNAMENTS
+const ornaments = [];
+
+const ornamentColors = [
+0xff2222,
+0xffdd00,
+0x0088ff,
+0xff66cc,
+0xffffff
+];
+
+for (let i = 0; i < 55; i++) {
+
+    const t = Math.random();
+    const y = t * 4.7 - 2.35;
+    const radius = (1 - t) * 2.3;
+    const angle = Math.random() * Math.PI * 2;
+
+    const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 12, 12),
+        new THREE.MeshBasicMaterial({
+            color: ornamentColors[i % 5]
+        })
+    );
+
+    ball.userData.target = new THREE.Vector3(
+        Math.cos(angle) * radius * 0.85,
+        y,
+        Math.sin(angle) * radius * 0.85
+    );
+
+    ball.position.set(
+        (Math.random() - 0.5) * 10,
+        -5,
+        (Math.random() - 0.5) * 10
+    );
+
+    scene.add(ball);
+    ornaments.push(ball);
+}
+
+// GOLDEN SPIRAL
+const spiralPoints = [];
+
+for (let i = 0; i <= 400; i++) {
+
+    const t = i / 400;
+    const y = t * 5 - 2.5;
+    const radius = (1 - t) * 2.5;
+
+    const angle = t * Math.PI * 12;
+
+    spiralPoints.push(
+        new THREE.Vector3(
+            Math.cos(angle) * radius,
+            y,
+            Math.sin(angle) * radius
+        )
+    );
+}
+
+const spiralCurve = new THREE.CatmullRomCurve3(spiralPoints);
+
+const spiral = new THREE.Mesh(
+    new THREE.TubeGeometry(spiralCurve, 400, 0.018, 5, false),
+    new THREE.MeshBasicMaterial({
+        color: 0xffd700
+    })
+);
+
+spiral.scale.setScalar(0.001);
+scene.add(spiral);
+
+// TREE TRUNK
+const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25, 0.32, 0.8, 16),
+    new THREE.MeshStandardMaterial({
+        color: 0x75401e
+    })
+);
+
+trunk.position.y = -2.9;
+trunk.scale.setScalar(0.001);
+scene.add(trunk);
+
+// GOLDEN STAR
+const starShape = new THREE.Shape();
+
+for (let i = 0; i < 10; i++) {
+
+    const a = Math.PI / 2 + i * Math.PI / 5;
+    const r = i % 2 === 0 ? 0.42 : 0.18;
+
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+
+    if (i === 0) starShape.moveTo(x, y);
+    else starShape.lineTo(x, y);
+}
+
+starShape.closePath();
+
+const star = new THREE.Mesh(
+    new THREE.ShapeGeometry(starShape),
+    new THREE.MeshBasicMaterial({
+        color: 0xffd700,
+        side: THREE.DoubleSide
+    })
+);
+
+star.position.y = 3;
+star.scale.setScalar(0.001);
+scene.add(star);
+
+// SNOW PARTICLES
+const SNOW_COUNT = 1500;
+const snowPositions = new Float32Array(SNOW_COUNT * 3);
+
+for (let i = 0; i < SNOW_COUNT; i++) {
+    snowPositions[i * 3] = (Math.random() - 0.5) * 15;
+    snowPositions[i * 3 + 1] = Math.random() * 12 - 5;
+    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 15;
+}
+
+const snowGeometry = new THREE.BufferGeometry();
+
+snowGeometry.setAttribute(
+'position',
+new THREE.BufferAttribute(snowPositions, 3)
+);
+
+const snow = new THREE.Points(
+snowGeometry,
+new THREE.PointsMaterial({
+color: 0xffffff,
+size: 0.035,
+transparent: true,
+opacity: 0.8
+})
+);
+
+scene.add(snow);
+
+// ANIMATION
+let startTime = performance.now();
+
+function replay() {
+
+    startTime = performance.now();
+
+    for (let i = 0; i < COUNT; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 15;
+        positions[i * 3 + 1] = -6 - Math.random() * 8;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 15;
+    }
+
+    geometry.attributes.position.needsUpdate = true;
+
+    ornaments.forEach(ball => {
+        ball.position.set(
+            (Math.random() - 0.5) * 10,
+            -5,
+            (Math.random() - 0.5) * 10
+        );
+    });
+
+    star.scale.setScalar(0.001);
+    spiral.scale.setScalar(0.001);
+    trunk.scale.setScalar(0.001);
+}
+
+document.getElementById("restart").onclick = replay;
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const elapsed = (performance.now() - startTime) / 1000;
+
+    // Particle formation
+    const progress = Math.min(elapsed / 5, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+
+    for (let i = 0; i < COUNT; i++) {
+
+        const index = i * 3;
+
+        positions[index] +=
+        (targets[index] - positions[index]) * 0.035 * eased;
+
+        positions[index + 1] +=
+        (targets[index + 1] - positions[index + 1]) * 0.035 * eased;
+
+        positions[index + 2] +=
+        (targets[index + 2] - positions[index + 2]) * 0.035 * eased;
+    }
+
+    geometry.attributes.position.needsUpdate = true;
+
+    // Ornaments formation
+    ornaments.forEach(ball => {
+        ball.position.lerp(ball.userData.target, 0.045);
+    });
+
+    // Reveal effects
+    const reveal = Math.min(Math.max((elapsed - 3) / 2, 0), 1);
+
+    star.scale.setScalar(reveal);
+    spiral.scale.setScalar(reveal);
+    trunk.scale.setScalar(reveal);
+
+    star.rotation.y += 0.015;
+
+    const pulse = 1 + Math.sin(elapsed * 4) * 0.08;
+    star.scale.setScalar(reveal * pulse);
+
+    // Snowfall
+    const snow = snowGeometry.attributes.position;
+
+    for (let i = 0; i < snow.count; i++) {
+
+        let y = snow.getY(i) - 0.025;
+
+        if (y < -5) y = 7;
+
+        snow.setY(i, y);
+    }
+
+    snow.needsUpdate = true;
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// RESPONSIVE
+window.addEventListener('resize', () => {
+
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+</script>
+</body>
+</html>
